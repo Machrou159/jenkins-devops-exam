@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-movie
+spec:
+  replicas: {{ .Values.movie.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-movie
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-movie
+    spec:
+      containers:
+        - name: movie-service
+          image: "{{ .Values.movie.image.repository }}:{{ .Values.movie.image.tag }}"
+          imagePullPolicy: {{ .Values.movie.image.pullPolicy }}
+          command: ["uvicorn"]
+          args:
+            - "app.main:app"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8000"
+            - "--loop"
+            - "asyncio"
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URI
+              value: "postgresql://{{ .Values.movie.database.user }}:{{ .Values.movie.database.password }}@{{ .Release.Name }}-movie-db:5432/{{ .Values.movie.database.name }}"
+            - name: CAST_SERVICE_HOST_URL
+              value: "http://{{ .Release.Name }}-cast:8000/api/v1/casts/"

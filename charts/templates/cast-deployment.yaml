@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-cast
+spec:
+  replicas: {{ .Values.cast.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-cast
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-cast
+    spec:
+      containers:
+        - name: cast-service
+          image: "{{ .Values.cast.image.repository }}:{{ .Values.cast.image.tag }}"
+          imagePullPolicy: {{ .Values.cast.image.pullPolicy }}
+          command: ["uvicorn"]
+          args:
+            - "app.main:app"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8000"
+            - "--loop"
+            - "asyncio"
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URI
+              value: "postgresql://{{ .Values.cast.database.user }}:{{ .Values.cast.database.password }}@{{ .Release.Name }}-cast-db:5432/{{ .Values.cast.database.name }}"
